@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from . import backgrounds, ffmpeg_tools
 from .config import load_config, load_dotenv, resolve
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -69,9 +70,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def pick_background(config: dict[str, Any]) -> Path | None:
     bg_dir = resolve(config["video"]["background_dir"])
-    if not bg_dir.is_dir():
-        return None
-    images = sorted(p for p in bg_dir.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES)
+    images = sorted(p for p in bg_dir.iterdir()
+                    if p.suffix.lower() in IMAGE_SUFFIXES) if bg_dir.is_dir() else []
+    if not images:
+        # Never fall back to a flat colour on a first run — generate art.
+        created = backgrounds.ensure_backgrounds(bg_dir)
+        if created:
+            print(f"[render] generated {created} background(s) in {bg_dir}")
+        images = sorted(p for p in bg_dir.iterdir()
+                        if p.suffix.lower() in IMAGE_SUFFIXES)
     return random.choice(images) if images else None
 
 
@@ -100,8 +107,10 @@ def build_filter(config: dict[str, Any], has_image: bool, total_frames: int) -> 
 
     stages += [
         "setsar=1",
-        # Darken slightly so light backgrounds don't swallow the caption text.
-        f"drawbox=x=0:y=0:w={width}:h={height}:color=black@0.35:t=fill",
+        # Darken so light backgrounds don't swallow the caption text. The ASS
+        # style already carries a 3px outline and a shadow, so this only needs
+        # to take the edge off — 0.35 crushed the artwork to near-greyscale.
+        f"drawbox=x=0:y=0:w={width}:h={height}:color=black@{video.get('dim', 0.18)}:t=fill",
         "subtitles=captions.ass",
         "format=yuv420p",
     ]
@@ -114,8 +123,16 @@ def render(
     work_dir: Path,
     out_path: Path,
 ) -> Path:
-    if shutil.which("ffmpeg") is None:
+    ffmpeg_bin = ffmpeg_tools.resolve_ffmpeg()
+    if shutil.which("ffmpeg") is None and not Path(ffmpeg_bin).exists():
         raise RuntimeError("ffmpeg must be on PATH — `brew install ffmpeg`.")
+    if not ffmpeg_tools.has_libass(ffmpeg_bin):
+        # Captions go through the subtitles filter, which only exists in a
+        # libass build. Homebrew's regular ffmpeg formula omits it.
+        raise RuntimeError(
+            "This ffmpeg has no libass, so captions cannot be burned in — "
+            + ffmpeg_tools.libass_fix_hint()
+        )
 
     video = config["video"]
     fps = video["fps"]
@@ -128,7 +145,7 @@ def render(
     background = pick_background(config)
     narration = Path(audio_manifest["narration_file"]).resolve()
 
-    cmd: list[str] = ["ffmpeg", "-y", "-loglevel", "error"]
+    cmd: list[str] = [ffmpeg_bin, "-y", "-loglevel", "error"]
     if background is not None:
         cmd += ["-loop", "1", "-framerate", str(fps), "-i", str(background.resolve())]
     else:

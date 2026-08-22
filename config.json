@@ -35,7 +35,8 @@
     "font_name": "Kohinoor Devanagari",
     "zoom": true,
     "audio_bitrate": "192k",
-    "max_duration_seconds": 175
+    "max_duration_seconds": 175,
+    "dim": 0.18
   },
   "youtube": {
     "privacy_status": "private",

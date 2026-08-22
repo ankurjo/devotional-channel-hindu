@@ -11,4 +11,5 @@ gcloud-tts-key.json
 
 # Generated per-run media and run state
 output/
+assets/backgrounds/auto_*.jpg
 state/history.json
