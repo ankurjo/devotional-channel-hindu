@@ -1,0 +1,57 @@
+{
+  "channel": {
+    "name": "Daily Sanatan Verse",
+    "language": "hi",
+    "topic_pool": [
+      "Bhagavad Gita",
+      "Ramayana",
+      "Hanuman Chalisa",
+      "Upanishads",
+      "Shiva Purana",
+      "Vishnu Sahasranama",
+      "Durga Saptashati"
+    ]
+  },
+  "generation": {
+    "model": "claude-opus-5",
+    "effort": "high",
+    "max_tokens": 8000,
+    "history_lookback": 120
+  },
+  "tts": {
+    "provider": "edge",
+    "voice": "hi-IN-MadhurNeural",
+    "rate": "-10%",
+    "pitch": "-2Hz",
+    "google_voice": "hi-IN-Wavenet-B",
+    "section_gap_seconds": 0.7
+  },
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background_dir": "assets/backgrounds",
+    "font_file": "",
+    "font_name": "Kohinoor Devanagari",
+    "zoom": true,
+    "audio_bitrate": "192k",
+    "max_duration_seconds": 175
+  },
+  "youtube": {
+    "privacy_status": "private",
+    "category_id": "22",
+    "made_for_kids": false,
+    "tags": [
+      "bhagavad gita",
+      "sanatan dharma",
+      "daily shloka",
+      "hindu devotional",
+      "spirituality",
+      "bhakti"
+    ]
+  },
+  "paths": {
+    "output_dir": "output",
+    "history_file": "state/history.json"
+  }
+}
